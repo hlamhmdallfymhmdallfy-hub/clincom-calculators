@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinCom Calculators | حاسبات طبية وتجارية</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #06b6d4;
+      --accent2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.45rem; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    button.tab {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600;
+    }
+    button.tab.active { background: var(--accent); color: #041016; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; color: var(--accent2); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    input, select {
+      width: 100%; padding: 10px; margin-top: 5px; border-radius: 8px;
+      border: 1px solid var(--border); background: #090d16; color: var(--text); font-size: 0.95rem;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+    button.calc {
+      flex: 1; padding: 11px; border: 0; border-radius: 10px;
+      background: var(--accent2); color: #04150f; font-weight: 700; cursor: pointer;
+    }
+    button.copy-btn {
+      padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px;
+      background: #090d16; color: var(--text); cursor: pointer; font-size: 0.85rem;
+    }
+    .out {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: #090d16; border: 1px solid var(--border); font-size: 0.92rem; min-height: 46px;
+      white-space: pre-line;
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-top: 6px; }
+    .ok { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .warn { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .bad { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .hidden { display: none; }
+    .history-item {
+      padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.88rem;
+      display: flex; justify-content: space-between; gap: 10px;
+    }
+    .history-item:last-child { border-bottom: 0; }
+    footer { margin-top: 26px; text-align: center; color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ClinCom Calculators</h1>
+        <div class="sub">حاسبات طبية وتجارية عالية الدقة — تطوير عزالدين الشاوش</div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('clinical', this)">الحاسبات الطبية (ICU)</button>
+      <button class="tab" onclick="switchTab('commercial', this)">الحاسبات التجارية</button>
+      <button class="tab" onclick="switchTab('history', this); renderHistory();">السجل (History)</button>
+    </div>
+
+    <section id="clinical" class="grid">
+      <div class="card">
+        <h2>معدل التنقيط الوريدي (IV Drip Rate)</h2>
+        <label>الحجم الكلي (مل)</label>
+        <input id="ivVol" type="number" value="500" min="1" step="any" />
+        <label>المدة (ساعات)</label>
+        <input id="ivHours" type="number" value="8" min="0.1" step="any" />
+        <label>معامل التنقيط (Drop Factor)</label>
+        <select id="ivFactor">
+          <option value="20">20 نقطة/مل (Macro)</option>
+          <option value="60">60 نقطة/مل (Micro)</option>
+          <option value="15">15 نقطة/مل</option>
+          <option value="10">10 نقطة/مل (Blood Set)</option>
+        </select>
+        <div class="btn-row">
+          <button class="calc" onclick="calcIV()">احسب</button>
+          <button class="copy-btn" onclick="copyText('ivOut')">نسخ</button>
+        </div>
+        <div class="out" id="ivOut">—</div>
+      </div>
+
+      <div class="card">
+        <h2>متوسط ضغط الشرايين (MAP)</h2>
+        <label>الضغط الانقباضي (SBP - mmHg)</label>
+        <input id="sbp" type="number" value="120" min="20" step="any" />
+        <label>الضغط الانبساطي (DBP - mmHg)</label>
+        <input id="dbp" type="number" value="80" min="10" step="any" />
+        <div class="btn-row">
+          <button class="calc" onclick="calcMAP()">احسب MAP</button>
+          <button class="copy-btn" onclick="copyText('mapOut')">نسخ</button>
+        </div>
+        <div class="out" id="mapOut">—</div>
+      </div>
+
+      <div class="card">
+        <h2>معدل مضخة المحلول (mcg/kg/min)</h2>
+        <label>الجرعة المطلوبة (mcg/kg/min)</label>
+        <input id="dose" type="number" value="5" min="0.01" step="any" />
+        <label>وزن المريض (كجم)</label>
+        <input id="weight" type="number" value="70" min="1" step="any" />
+        <label>تركيز الدواء (mg)</label>
+        <input id="drugMg" type="number" value="4" min="0.1" step="any" />
+        <label>حجم المحلول (mL)</label>
+        <input id="bagMl" type="number" value="50" min="1" step="any" />
+        <div class="btn-row">
+          <button class="calc" onclick="calcInfusion()">احسب mL/hr</button>
+          <button class="copy-btn" onclick="copyText('infOut')">نسخ</button>
+        </div>
+        <div class="out" id="infOut">—</div>
+      </div>
+
+      <div class="card">
+        <h2>مؤشر كتلة الجسم (BMI)</h2>
+        <label>الوزن (كجم)</label>
+        <input id="bmiW" type="number" value="70" min="1" step="any" />
+        <label>الطول (سم)</label>
+        <input id="bmiH" type="number" value="175" min="30" step="any" />
+        <div class="btn-row">
+          <button class="calc" onclick="calcBMI()">احسب BMI</button>
+          <button class="copy-btn" onclick="copyText('bmiOut')">نسخ</button>
+        </div>
+        <div class="out" id="bmiOut">—</div>
+      </div>
+    </section>
+
+    <section id="commercial" class="grid hidden">
+      <div class="card">
+        <h2>الربح وسعر البيع (Markup &amp; Margin)</h2>
+        <label>التكلفة (Cost)</label>
+        <input id="cost" type="number" value="100" min="0.01" step="any" />
+        <label>النسبة المطلوبة (%)</label>
+        <input id="pct" type="number" value="25" min="0" step="any" />
+        <label>طريقة الحساب</label>
+        <select id="marginMode">
+          <option value="markup">إضافة على التكلفة (Markup)</option>
+          <option value="margin">هامش ربح من سعر البيع (True Margin)</option>
+        </select>
+        <div class="btn-row">
+          <button class="calc" onclick="calcMargin()">احسب</button>
+          <button class="copy-btn" onclick="copyText('marginOut')">نسخ</button>
+        </div>
+        <div class="out" id="marginOut">—</div>
+      </div>
+
+      <div class="card">
+        <h2>نقطة التعادل (Break-Even)</h2>
+        <label>التكاليف الثابتة</label>
+        <input id="fixedCost" type="number" value="1000" min="0" step="any" />
+        <label>سعر بيع الوحدة</label>
+        <input id="unitPrice" type="number" value="50" min="0.01" step="any" />
+        <label>تكلفة الوحدة المتغيرة</label>
+        <input id="varCost" type="number" value="30" min="0" step="any" />
+        <div class="btn-row">
+          <button class="calc" onclick="calcBEP()">احسب</button>
+          <button class="copy-btn" onclick="copyText('bepOut')">نسخ</button>
+        </div>
+        <div class="out" id="bepOut">—</div>
+      </div>
+
+      <div class="card">
+        <h2>الخصم والضريبة (Discount &amp; Tax)</h2>
+        <label>السعر الأساسي</label>
+        <input id="basePrice" type="number" value="200" min="0" step="any" />
+        <label>نسبة الخصم (%)</label>
+        <input id="discPct" type="number" value="10" min="0" max="100" step="any" />
+        <label>نسبة الضريبة (%)</label>
+        <input id="taxPct" type="number" value="15" min="0" step="any" />
+        <div class="btn-row">
+          <button class="calc" onclick="calcDiscountTax()">احسب الصافي</button>
+          <button class="copy-btn" onclick="copyText('dtOut')">نسخ</button>
+        </div>
+        <div class="out" id="dtOut">—</div>
+      </div>
+    </section>
+
+    <section id="history" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0;">آخر العمليات المحفوظة</h2>
+          <button class="copy-btn" onclick="clearHistory()">مسح السجل</button>
+        </div>
+        <div id="historyList" class="out" style="min-height:80px;">لا توجد عمليات بعد.</div>
+      </div>
+    </section>
+
+    <footer>تنبيه: الحاسبات الطبية لأغراض تعليمية ومساعدة سريرية ولا تغني عن التحقق البروتوكولي.</footer>
+  </div>
+
+  <script>
+    const KEY = 'clincom_calc_history_v1';
+
+    function switchTab(id, el) {
+      document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function saveHistory(title, result) {
+      const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+      list.unshift({ title, result, time: new Date().toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' }) });
+      localStorage.setItem(KEY, JSON.stringify(list.slice(0, 20)));
+    }
+
+    function renderHistory() {
+      const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+      const box = document.getElementById('historyList');
+      if (!list.length) { box.textContent = 'لا توجد عمليات بعد.'; return; }
+      box.innerHTML = list.map(item =>
+        `<div class="history-item"><div><strong>${item.title}:</strong> ${item.result.replace(/\n/g, ' | ')}</div><span style="color:#9ca3af;">${item.time}</span></div>`
+      ).join('');
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(KEY);
+      renderHistory();
+    }
+
+    function copyText(id) {
+      const txt = document.getElementById(id).innerText.trim();
+      if (!txt || txt === '—') return;
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+
+    function calcIV() {
+      const v = parseFloat(ivVol.value), h = parseFloat(ivHours.value), f = parseFloat(ivFactor.value);
+      if (!(v > 0 && h > 0)) return ivOut.textContent = 'أدخل حجماً ومدة أكبر من الصفر.';
+      const mlHr = v / h;
+      const gttMin = (v * f) / (h * 60);
+      const gtt15s = gttMin / 4;
+      const res = `المعدل: ${mlHr.toFixed(1)} mL/hr\nالتنقيط: ${Math.round(gttMin)} نقطة/دقيقة\nالعد السريع: ~${Math.round(gtt15s)} نقطة / 15 ثانية`;
+      ivOut.textContent = res;
+      saveHistory('IV Drip Rate', res);
+    }
+
+    function calcMAP() {
+      const s = parseFloat(sbp.value), d = parseFloat(dbp.value);
+      if (!(s > 0 && d > 0 && s > d)) return mapOut.textContent = 'تأكد من أن SBP أكبر من DBP.';
+      const map = (s + 2 * d) / 3;
+      const pp = s - d;
+      let status = 'طبيعي', cls = 'ok';
+      if (map < 65) { status = 'منخفض (خطر نقص تروية < 65)'; cls = 'bad'; }
+      else if (map > 105) { status = 'مرتفع'; cls = 'warn'; }
+      const res = `MAP = ${map.toFixed(1)} mmHg | Pulse Pressure = ${pp.toFixed(0)} mmHg`;
+      mapOut.innerHTML = `${res}<br><span class="badge ${cls}">${status}</span>`;
+      saveHistory('MAP', `${res} (${status})`);
+    }
+
+    function calcInfusion() {
+      const d = parseFloat(dose.value), w = parseFloat(weight.value), mg = parseFloat(drugMg.value), ml = parseFloat(bagMl.value);
+      if (!(d > 0 && w > 0 && mg > 0 && ml > 0)) return infOut.textContent = 'أدخل قيماً موجبة صحيحة.';
+      const concMcgPerMl = (mg * 1000) / ml;
+      const mlHr = (d * w * 60) / concMcgPerMl;
+      const res = `معدل المضخة: ${mlHr.toFixed(2)} mL/hr\nالتركيز: ${concMcgPerMl.toFixed(1)} mcg/mL`;
+      infOut.textContent = res;
+      saveHistory('Infusion Rate', res);
+    }
+
+    function calcBMI() {
+      const w = parseFloat(bmiW.value), hCm = parseFloat(bmiH.value);
+      if (!(w > 0 && hCm > 0)) return bmiOut.textContent = 'أدخل وزناً وطولاً صحيحين.';
+      const h = hCm / 100;
+      const bmi = w / (h * h);
+      let cat = 'وزن طبيعي', cls = 'ok';
+      if (bmi < 18.5) { cat = 'نحافة'; cls = 'warn'; }
+      else if (bmi >= 25 && bmi < 30) { cat = 'زيادة وزن'; cls = 'warn'; }
+      else if (bmi >= 30) { cat = 'سمنة'; cls = 'bad'; }
+      const res = `BMI = ${bmi.toFixed(1)} kg/m²`;
+      bmiOut.innerHTML = `${res}<br><span class="badge ${cls}">${cat}</span>`;
+      saveHistory('BMI', `${res} (${cat})`);
+    }
+
+    function calcMargin() {
+      const c = parseFloat(cost.value), p = parseFloat(pct.value), mode = marginMode.value;
+      if (!(c > 0 && p >= 0)) return marginOut.textContent = 'أدخل تكلفة ونسبة صحيحة.';
+      if (mode === 'margin' && p >= 100) return marginOut.textContent = 'هامش الربح من سعر البيع يجب أن يكون أقل من 100%.';
+      const price = mode === 'markup' ? c * (1 + p / 100) : c / (1 - p / 100);
+      const profit = price - c;
+      const trueMargin = (profit / price) * 100;
+      const trueMarkup = (profit / c) * 100;
+      const res = `سعر البيع: ${price.toFixed(2)} | الربح: ${profit.toFixed(2)}\nMargin الحقيقي: ${trueMargin.toFixed(1)}% | Markup: ${trueMarkup.toFixed(1)}%`;
+      marginOut.textContent = res;
+      saveHistory('Profit Margin', res);
+    }
+
+    function calcBEP() {
+      const fc = parseFloat(fixedCost.value), p = parseFloat(unitPrice.value), vc = parseFloat(varCost.value);
+      if (!(fc >= 0 && p > 0 && vc >= 0)) return bepOut.textContent = 'أدخل قيماً صحيحة.';
+      if (p <= vc) return bepOut.textContent = 'سعر البيع يجب أن يكون أكبر من التكلفة المتغيرة.';
+      const cm = p - vc;
+      const units = Math.ceil(fc / cm);
+      const revenue = units * p;
+      const res = `نقطة التعادل: ${units} وحدة\nإجمالي المبيعات المطلوبة: ${revenue.toFixed(2)}\nهامش المساهمة للوحدة: ${cm.toFixed(2)}`;
+      bepOut.textContent = res;
+      saveHistory('Break-Even', res);
+    }
+
+    function calcDiscountTax() {
+      const base = parseFloat(basePrice.value), disc = parseFloat(discPct.value), tax = parseFloat(taxPct.value);
+      if (!(base >= 0 && disc >= 0 && disc <= 100 && tax >= 0)) return dtOut.textContent = 'تحقق من القيم المدخلة.';
+      const afterDisc = base * (1 - disc / 100);
+      const discAmt = base - afterDisc;
+      const taxAmt = afterDisc * (tax / 100);
+      const finalPrice = afterDisc + taxAmt;
+      const res = `قيمة الخصم: ${discAmt.toFixed(2)} | بعد الخصم: ${afterDisc.toFixed(2)}\nالضريبة: ${taxAmt.toFixed(2)} | السعر النهائي: ${finalPrice.toFixed(2)}`;
+      dtOut.textContent = res;
+      saveHistory('Discount & Tax', res);
+    }
+  </script>
+</body>
+</html>
